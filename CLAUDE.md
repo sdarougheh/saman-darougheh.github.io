@@ -39,3 +39,23 @@ links:
 Escape `&` as `&amp;` in `desc` — the template interpolates it into HTML unescaped.
 
 Drafts are hosted on S3 under `https://sdaro.s3.eu-central-1.amazonaws.com/public/<project>/`.
+
+## Uploading a draft to S3 (command line, set up 2026-12-18)
+
+The AWS CLI is installed on Saman's laptop at `~/bin/aws` and configured with an IAM user that can write to the `sdaro` bucket (region `eu-central-1`). Do the upload from the command line; the browser console is no longer needed. Never print or copy the credentials.
+
+The bucket has no bucket policy. Each object is public through its own ACL, so an upload alone gives a 403 on the public link. Always do both steps, then test:
+
+```
+aws s3 cp <file.pdf> s3://sdaro/public/<project>/<name>.pdf --content-type application/pdf
+aws s3api put-object-acl --bucket sdaro --key public/<project>/<name>.pdf --acl public-read
+curl -s -o /dev/null -w "%{http_code}\n" https://sdaro.s3.eu-central-1.amazonaws.com/public/<project>/<name>.pdf   # expect 200
+```
+
+To update a draft, upload to the same key: the link on the site stays valid and no site change is needed, apart from an "updated" date if the entry shows one.
+
+Then add or edit the `links` entry in the data file, `git pull --rebase origin main`, commit and push (pushing to `main` publishes; allow about a minute for GitHub Pages).
+
+Existing example: the AI adoption paper is at `public/ai_adoption/draft.pdf` (paper plus Supplemental Appendix in one PDF, built from `~/overleaf/ai_labormarket/draft/aeri_combined.tex`). Its link text carries a red update date, written as inline HTML in `desc`:
+`desc: 'Short revised draft <span style="color: #c00;">(updated 18 December 2026)</span>'`
+
